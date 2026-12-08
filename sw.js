@@ -1,6 +1,6 @@
 /* LeadTalk PH service worker: lets the app work offline after the first visit.
    Bump VERSION whenever app files change, so phones download the new version. */
-const VERSION = "leadtalk-v1.3.0";
+const VERSION = "leadtalk-v1.4.0";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./assets/tokens.css", "./assets/app.css", "./assets/inter.woff2", "./assets/jakarta.woff2", "./assets/words.txt",
