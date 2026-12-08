@@ -1,0 +1,71 @@
+/* LeadTalk PH: brand tokens v1.0
+   Shared by the brand guide, the mockup and (later) the full app.
+   Fonts: Plus Jakarta Sans (display) + Inter (body), both SIL Open Font License,
+   so they are free for commercial use. The font files are hosted with the app so it works offline
+   (Latin subset, variable weight). */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("inter.woff2") format("woff2"); }
+@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("jakarta.woff2") format("woff2"); }
+
+:root {
+  /* Core palette, inspired by the Philippine flag: blue, red, the golden sun */
+  --navy: #0b1f4d;        /* Primary brand color: headers, logo, dark surfaces */
+  --navy-2: #16306e;      /* Hover / pressed on navy */
+  --blue: #1e4fd8;        /* Action blue: links, secondary buttons, charts */
+  --blue-deep: #163da9;
+  --blue-soft: #e9eefc;
+  --yellow: #f5b400;      /* Sun gold: main call-to-action, wins (use navy text, never white) */
+  --yellow-deep: #c99200;
+  --yellow-soft: #fff3cf;
+  --flame: #d93a3f;       /* Flag red: streaks, energy, small accents */
+  --flame-soft: #fde8e8;
+  --ink: #101828;         /* Body text */
+  --ink-2: #4b5468;       /* Secondary text */
+  --line: #e6dfd2;
+  --paper: #ffffff;
+  --paper-2: #fbf7ef;     /* Warm cream background (competitors all use cool grey) */
+  --success: #0a7f4b;
+  --success-fill: #19b36b;
+  --warning: #b54708;
+
+  /* Type */
+  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+
+  /* Shape */
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 20px;
+  --radius-pill: 999px;
+  --shadow: 0 4px 18px rgba(11, 31, 77, 0.08);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-body); color: var(--ink); background: var(--paper-2); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em; }
+
+/* Buttons: the gold one is the main action, navy is secondary */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 800 1rem/1 var(--font-display); letter-spacing: 0.01em;
+  padding: 16px 24px; border: 0; border-radius: var(--radius-m); cursor: pointer;
+  background: var(--navy); color: #fff; box-shadow: 0 4px 0 #050f2b;
+  transition: transform .08s, box-shadow .08s; text-decoration: none;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #050f2b; }
+.btn.yellow { background: var(--yellow); color: var(--navy); box-shadow: 0 4px 0 var(--yellow-deep); }
+.btn.yellow:active { box-shadow: 0 1px 0 var(--yellow-deep); }
+.btn.ghost { background: transparent; color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+.btn.block { width: 100%; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: var(--radius-pill); font: 700 .85rem/1 var(--font-display); }
+.chip.flame { background: var(--flame-soft); color: #a8262b; }
+.chip.blue { background: var(--blue-soft); color: var(--blue-deep); }
+.chip.yellow { background: var(--yellow-soft); color: #6b4e00; }
+
+.progress { height: 12px; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
+.progress > span { display: block; height: 100%; border-radius: inherit; background: var(--yellow); transition: width .5s; }
+
+.badge { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: var(--yellow); box-shadow: inset 0 -4px 0 rgba(0,0,0,.12); }
+.badge.locked { background: var(--line); filter: grayscale(1); opacity: .55; }
+
+.card { background: var(--paper); border-radius: var(--radius-l); padding: 20px; box-shadow: var(--shadow); }
