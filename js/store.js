@@ -21,6 +21,8 @@ window.LTS = (function () {
     aiConsent: false,    // user agreed that Deep check sends text to the server
     unlockAll: false,    // test / free-explore mode: every lesson is open
     grammar: {},         // { lessonId: { at, score, total } }
+    voice: "",           // chosen speaker voice name ("" = best one on this device)
+    voiceRate: 1,        // speaker speed: 0.85 slower, 1 normal, 1.1 faster
   });
   let s;
   try { s = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { s = blank(); }

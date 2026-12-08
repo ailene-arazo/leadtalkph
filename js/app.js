@@ -517,6 +517,13 @@
         <label class="f" style="grid-template-columns:1fr auto;align-items:center">Taglish encouragement<small style="grid-column:1">Short cheers like "Kaya mo 'yan!"</small><input type="checkbox" id="s-tg" ${st.taglish ? "checked" : ""} style="width:24px;height:24px;grid-row:1/3;grid-column:2"></label>
       </div>
       <div class="card stack">
+        <div class="h3" style="margin:0">Speaker voice</div>
+        <label class="f">Voice<small>The voices come from your phone. "Natural", "Premium" or "Enhanced" voices sound the most human.</small><select id="s-voice"><option value="">Best on this device</option></select></label>
+        <label class="f">Speed<select id="s-rate"><option value="0.85">Slower (for practice)</option><option value="1">Normal</option><option value="1.1">A little faster</option></select></label>
+        <button class="btn ghost block sm" id="s-vtest">${ic("speaker", 16)} Test the voice</button>
+        <p class="notice" style="margin:0" id="s-vtip"></p>
+      </div>
+      <div class="card stack">
         <label class="f">AI Deep check server<small>Optional, online. Paste the address from your LeadTalk server setup. Leave empty to turn it off.</small><input type="url" id="s-ai" value="${esc(st.aiUrl)}" placeholder="https://leadtalk-check.your-name.workers.dev" inputmode="url" autocomplete="off"></label>
         <p class="notice" style="margin:0">With Deep check on, the text you check is sent to the server and to Anthropic (Claude) for checking, and isn't saved there. Everything else stays on this device.</p>
       </div>
@@ -544,6 +551,30 @@
       if (v && !/^https:\/\/[^\s/$.?#].[^\s]*$/i.test(v) && !/^http:\/\/localhost(:\d+)?/i.test(v)) { toast("Use an https:// address.", "bulb"); return; }
       S.set("aiUrl", v); toast(v ? "AI Deep check is on" : "AI Deep check is off");
     };
+    const fillVoices = () => {
+      const sel = $("#s-voice"); if (!sel) return;
+      const ok = F.voices().filter(v => F.voiceScore(v) > -1000), cur = S.get().voice;
+      // When human-sounding voices exist, hide the robotic ones (keep the current choice visible)
+      const human = ok.filter(v => F.voiceScore(v) >= 80);
+      const all = human.length >= 2 ? ok.filter(v => F.voiceScore(v) >= 80 || v.name === cur).slice(0, 30) : ok.slice(0, 30);
+      const REG = { US: "American", GB: "British", AU: "Australian", CA: "Canadian", PH: "Philippine", IN: "Indian", IE: "Irish", NZ: "New Zealand", SG: "Singapore", ZA: "South African" };
+      const label = v => { const nat = /Natural|Neural|Online|Premium|Enhanced/i.test(v.name);
+        const n = v.name.replace(/^(Microsoft|Google|Apple)\s+/, "").replace(/\s*-\s*English.*$/, "").replace(/\s*\((Natural|Premium|Enhanced)\)/i, "").replace(/\s+Online\b/g, "").trim();
+        const r = (v.lang.split(/[-_]/)[1] || "").toUpperCase();
+        return `${n || v.name} · ${REG[r] || r || "English"}${nat ? " · natural" : ""}`; };
+      sel.innerHTML = `<option value="">Automatic${all[0] ? " · " + esc(label(all[0]).split(" · ")[0]) : ""}</option>` + all.map(v => `<option value="${esc(v.name)}" ${v.name === cur ? "selected" : ""}>${esc(label(v))}</option>`).join("");
+      const best = all[0], great = best && /Natural|Neural|Online|Premium|Enhanced|Google|network/i.test(best.name);
+      $("#s-vtip").innerHTML = !all.length ? "No English voice found on this device. Add one in your phone's settings."
+        : great ? "Tip: shorter sentences and a normal speed sound the most natural."
+        : /iPhone|iPad|Mac/i.test(navigator.userAgent) ? "For a more human voice on iPhone/iPad: <b>Settings → Accessibility → Spoken Content → Voices → English</b>, download a <b>Premium</b> or <b>Enhanced</b> voice (e.g. Ava or Zoe), then pick it here."
+        : /Android/i.test(navigator.userAgent) ? "For a more human voice on Android: <b>Settings → Text-to-speech → Google</b> → install voice data for <b>English (US)</b>, then pick a Google voice here."
+        : "For the most natural voices on a computer, open LeadTalk in <b>Microsoft Edge</b> (it has free \"Natural\" voices), or in Chrome for Google voices.";
+    };
+    fillVoices(); if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = fillVoices;
+    $("#s-rate").value = String(S.get().voiceRate || 1);
+    $("#s-voice").onchange = e => { S.set("voice", e.target.value); F.say("Hi! This is how I'll sound in your lessons."); };
+    $("#s-rate").onchange = e => { S.set("voiceRate", Number(e.target.value) || 1); F.say("Hi! This is how I'll sound in your lessons."); };
+    $("#s-vtest").onclick = () => { if (!F.say("Good morning, everyone. Quick update: testing is eighty percent done, and we are on track for Friday.")) toast("Audio isn't available on this browser.", "speaker"); };
     $("#s-ul").onchange = e => { S.set("unlockAll", e.target.checked); toast(e.target.checked ? "All lessons unlocked" : "Lessons follow the plan again"); };
     $("#s-time").onchange = e => S.set("reminder", e.target.value || "07:00");
     $("#s-ics").onclick = () => download("leadtalk-daily-reminder.ics", ics(S.get().reminder), "text/calendar");
@@ -696,7 +727,7 @@
   /* ---------- Router ---------- */
   function route() {
     const [, r, p] = (location.hash || "#/today").split("/");
-    window.speechSynthesis && speechSynthesis.cancel();
+    F.stopSpeaking();
     ({ today, lesson: () => lesson(p), grammar: () => grammarLesson(p), check, drill, plan: () => plan(p), prep: () => prep(p), phrases, progress, settings, reflect: () => reflect(p) }[r] || today)();
     view.focus({ preventScroll: true });
     if (!["prep"].includes(r) || !p) scrollTo(0, 0);

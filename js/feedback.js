@@ -368,16 +368,72 @@ window.LTF = (function () {
     return { words: w, seconds: Math.round(sec), wpm, pace, paceMsg, fillers, per100, fillMsg, tips: checkAll(text, 3) };
   }
 
-  /* Text-to-speech for phrases */
-  function say(text, rate = 0.92) {
-    if (!("speechSynthesis" in window)) return false;
-    const u = new SpeechSynthesisUtterance(text.replace(/[“”"]/g, ""));
-    u.lang = "en-US"; u.rate = rate;
-    const v = speechSynthesis.getVoices().find(v => /en-(US|GB)/.test(v.lang) && /Natural|Google|Samantha|Aria|Jenny/i.test(v.name));
-    if (v) u.voice = v;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  /* Text-to-speech: picks the most natural English voice on the device.
+     Quality depends on the phone: Edge "Natural" voices, iPhone "Premium/Enhanced" voices and
+     Google voices sound the best. Long text is spoken sentence by sentence for natural pauses
+     (and to avoid Chrome's cut-off on long speech). */
+  const NOVELTY = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Grandma|Grandpa|Rocko|Shelley|Flo|Eddy|Reed|Sandy|eSpeak)\b/i;
+  const GOOD_NAMES = /\b(Ava|Samantha|Allison|Susan|Zoe|Evan|Nathan|Tom|Joelle|Noelle|Jenny|Aria|Guy|Michelle|Ana|Emma|Brian|Andrew|Christopher|Eric|Steffan|Roger|Libby|Sonia|Ryan|Daniel|Serena|Kate|Karen|Lee|Moira|Tessa|Rishi|Natasha|William|Clara|Liam|Rosa|James)\b/;
+  let voiceList = [];
+  function loadVoices() { try { voiceList = speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang)); } catch { voiceList = []; } return voiceList; }
+  if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", loadVoices); }
+  function voiceScore(v) {
+    const n = v.name;
+    if (NOVELTY.test(n)) return -1000;
+    let s = 0;
+    if (/Natural|Neural|Online/i.test(n)) s += 100;         // Edge / Windows neural voices
+    if (/Premium/i.test(n)) s += 95; else if (/Enhanced/i.test(n)) s += 80; // iPhone / Mac downloaded voices
+    if (/Google/i.test(n)) s += 60;                          // Chrome / Android
+    if (/network/i.test(n)) s += 50;                         // Android high-quality network voices
+    if (GOOD_NAMES.test(n)) s += 30;
+    if (/en[-_]US/i.test(v.lang)) s += 20; else if (/en[-_](GB|AU|CA|IE|NZ)/i.test(v.lang)) s += 15; else if (/en[-_](PH|IN|SG)/i.test(v.lang)) s += 12;
+    if (/compact|eloquence|desktop/i.test(n)) s -= 20;       // older, robotic voices
+    if (v.default) s += 2;
+    return s;
+  }
+  function voices() { return (voiceList.length ? voiceList : loadVoices()).slice().sort((a, b) => voiceScore(b) - voiceScore(a)); }
+  function pickVoice(name) {
+    const all = voices();
+    return (name && all.find(v => v.name === name)) || all.find(v => voiceScore(v) > -1000) || null;
+  }
+  // Make written text sound right when read aloud
+  function speakable(text) {
+    return String(text)
+      .replace(/[“”"]/g, "").replace(/[‘’]/g, "'")
+      .replace(/\s*(→|->|=>)\s*/g, ", ").replace(/\s+[·•|]\s+/g, ". ")
+      .replace(/\be\.g\.,?/gi, "for example,").replace(/\bi\.e\.,?/gi, "that is,").replace(/\betc\./gi, "and so on.")
+      .replace(/\s&\s/g, " and ").replace(/\bvs\.?\s/gi, "versus ").replace(/\bw\/\s?/gi, "with ")
+      .replace(/\b(he|she|his|her|him|is|are|has|have|do|does|was|were|a|an)\/(he|she|his|her|him|is|are|has|have|do|does|was|were|a|an)\b/gi, "$1 or $2")
+      .replace(/(\w)\u2011(\w)/g, "$1-$2").replace(/\u2011/g, "")
+      .replace(/\n+/g, ". ").replace(/\s{2,}/g, " ").replace(/\.\s*\./g, ".").trim();
+  }
+  function chunks(text) {
+    const parts = text.match(/[^.!?]+(?:[.!?]+|$)/g) || [text], out = [];
+    for (let p of parts) { p = p.trim(); if (!p) continue;
+      if (out.length && (out[out.length - 1].length + p.length < 120)) out[out.length - 1] += " " + p; else out.push(p); }
+    return out;
+  }
+  let speakingId = 0;
+  function say(text, opts = {}) {
+    if (!("speechSynthesis" in window) || !window.SpeechSynthesisUtterance) return false;
+    const pref = (window.LTS && LTS.get()) || {};
+    const v = pickVoice(opts.voice !== undefined ? opts.voice : pref.voice);
+    const natural = v && /Natural|Neural|Online|Premium|Enhanced/i.test(v.name);
+    const rate = opts.rate || pref.voiceRate || 1;
+    const id = ++speakingId;
+    speechSynthesis.cancel();
+    chunks(speakable(text)).forEach(c => {
+      const u = new SpeechSynthesisUtterance(c);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+      u.rate = Math.max(0.6, Math.min(1.4, rate * (natural ? 1 : 0.95))); u.pitch = 1; u.volume = 1;
+      u.onend = () => { if (id === speakingId && opts.onend && !speechSynthesis.speaking) opts.onend(); };
+      speechSynthesis.speak(u);
+    });
+    // Chrome on Android sometimes stays paused after another app used audio
+    if (speechSynthesis.paused) speechSynthesis.resume();
     return true;
   }
+  function stopSpeaking() { speakingId++; if ("speechSynthesis" in window) speechSynthesis.cancel(); }
 
-  return { deepCheck, supported, listen, analyze, countFillers, smartFix, grammar, basics, spelling, loadWords, spellReady, checkAll, say, words };
+  return { deepCheck, supported, listen, analyze, countFillers, smartFix, grammar, basics, spelling, loadWords, spellReady, checkAll, say, stopSpeaking, voices, voiceScore, pickVoice, speakable, words };
 })();

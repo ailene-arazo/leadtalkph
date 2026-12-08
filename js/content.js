@@ -2,7 +2,7 @@
    All curriculum is stored as data, so new tracks can be added without changing the app code.
    Original content © LeadTalk PH. */
 window.LT_CONTENT = {
-  version: "1.0.0",
+  version: "1.4.0",
 
   /* ---------- TRACK 1: CORE · SPEAK UP (free) ---------- */
   tracks: [{
